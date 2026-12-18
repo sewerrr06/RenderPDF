@@ -1,0 +1,27 @@
+{
+  "number": "INV-2026-0042",
+  "issued": "18.12.2026",
+  "due": "31.12.2026",
+  "currency": "UAH",
+  "seller": {
+    "name": "ТОВ «Обрій Діджитал»",
+    "address": "вул. Наукова, 12, Львів, 79060",
+    "tax_id": "41234567",
+    "email": "billing@example.com",
+    "bank": "АТ «Приклад Банк»",
+    "iban": "UA000000000000000000000000000"
+  },
+  "buyer": {
+    "name": "ТОВ «Північ»",
+    "address": "вул. Хрещатик, 10, Київ, 01001",
+    "tax_id": "42345678",
+    "email": "finance@example.net"
+  },
+  "items": [
+    {"description": "Консультації з розробки програмного забезпечення", "quantity": 10, "unit_price_cents": 150000, "vat_rate": 20},
+    {"description": "Технічна документація", "quantity": 2, "unit_price_cents": 250000, "vat_rate": 20},
+    {"description": "Експортна послуга", "quantity": 1, "unit_price_cents": 80000, "vat_rate": 0}
+  ],
+  "notes": "Призначення платежу: INV-2026-0042. Демонстраційні реквізити.",
+  "qr_text": "https://example.com/pay/INV-2026-0042"
+}

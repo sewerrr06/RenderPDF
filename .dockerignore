@@ -1,0 +1,9 @@
+.git
+.env
+.local
+tmp
+infra
+docs
+*.pdf
+
+**/__pycache__

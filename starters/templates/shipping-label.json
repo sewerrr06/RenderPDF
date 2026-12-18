@@ -1,0 +1,13 @@
+{
+  "carrier": "ЕКСПРЕС ПОШТА",
+  "service": "STANDARD",
+  "date": "18.12.2026",
+  "sender": {"name": "ТОВ «Обрій»", "address": "Львів, вул. Наукова, 12"},
+  "recipient": {"name": "Оксана Іваненко", "address": "Київ, вул. Лесі Українки, 18, відділення 7", "phone": "+380 00 000 00 00"},
+  "weight": "2,40 кг",
+  "parcel": "1 / 1",
+  "route": "LWO → KYI",
+  "tracking_number": "RP 2026 000184",
+  "qr_text": "https://example.com/track/RP2026000184",
+  "instructions": "Обережно. Зберігати в сухому місці."
+}

@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>RenderPDF — workspace</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <div id="login" class="login">
+      <form id="login-form" class="login-card">
+        <div class="brand-mark">
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path
+              d="M8 4h11l6 6v18H8z M19 4v6h6 M12 16h9 M12 20h9 M12 24h6"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </div>
+        <h1>Welcome to RenderPDF</h1>
+        <p>Sign in to manage your document workspace.</p>
+        <label for="password">Workspace password</label
+        ><input
+          id="password"
+          type="password"
+          autocomplete="current-password"
+          required
+        /><button class="primary">Sign in</button>
+        <p id="login-error" class="error" role="alert"></p>
+      </form>
+      <div class="login-art" aria-hidden="true">
+        <div class="art-caption">FROM DATA TO DOCUMENT</div>
+        <div class="paper">
+          <div class="paper-top">RENDERPDF <span>INVOICE / 001</span></div>
+          <h2>Designed to deliver.</h2>
+          <p>Thoughtful documents, generated in moments.</p>
+          <div class="paper-rule"></div>
+          <div class="paper-row">
+            <span>Creative services</span><strong>€ 1,240.00</strong>
+          </div>
+          <div class="paper-row">
+            <span>Document processing</span><strong>€ 180.00</strong>
+          </div>
+          <div class="paper-rule"></div>
+          <div class="paper-row total">
+            <span>Total due</span><strong>€ 1,420.00</strong>
+          </div>
+          <div class="paper-footer">A clearer way to create.</div>
+        </div>
+      </div>
+    </div>
+    <div id="app" hidden>
+      <aside>
+        <div class="brand">
+          <span class="brand-mark"
+            ><svg viewBox="0 0 32 32" aria-hidden="true">
+              <path
+                d="M8 4h11l6 6v18H8z M19 4v6h6 M12 16h9 M12 20h9 M12 24h6"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linejoin="round"
+              /></svg></span
+          ><span>RenderPDF<small>DOCUMENT WORKSPACE</small></span>
+        </div>
+        <nav aria-label="Main navigation">
+          <button data-page="templates" class="active">
+            ▤ <span>Templates</span></button
+          ><button data-page="keys">◇ <span>API keys</span></button
+          ><button data-page="usage">◫ <span>Usage</span></button>
+        </nav>
+        <div class="aside-bottom">
+          Your document engine<br /><small>Built for every workflow</small>
+        </div>
+        <button id="logout" class="quiet">Sign out →</button>
+      </aside>
+      <main>
+        <header>
+          <div>
+            <div class="eyebrow">
+              WORKSPACE / <span id="breadcrumb">TEMPLATES</span>
+            </div>
+            <h1 id="title">Templates</h1>
+            <p id="subtitle">Create, edit and preview your documents.</p>
+          </div>
+          <button id="new-template" class="primary">+ New template</button>
+        </header>
+        <div id="notice" role="status" hidden></div>
+        <section id="templates-page">
+          <div class="workspace">
+            <div class="panel template-list">
+              <div class="panel-heading">
+                <div>
+                  <h2>Library</h2>
+                  <p>Your saved templates</p>
+                </div>
+                <span id="template-count" class="badge">0</span>
+              </div>
+              <div id="templates-list" class="list"></div>
+            </div>
+            <div class="panel editor">
+              <div class="panel-heading">
+                <div>
+                  <h2 id="editor-title">New template</h2>
+                  <p>Make changes and preview with sample data.</p>
+                </div>
+                <div class="editor-controls">
+                  <label for="versions"
+                    >Version history<select id="versions" disabled>
+                      <option value="">Choose version</option>
+                    </select></label
+                  ><button
+                    id="restore-version"
+                    type="button"
+                    class="secondary"
+                    disabled
+                  >
+                    Load into editor</button
+                  ><button id="delete-template" class="danger" hidden>
+                    Delete
+                  </button>
+                </div>
+              </div>
+              <form id="template-form">
+                <div class="fields">
+                  <label
+                    >Name<input
+                      id="name"
+                      required
+                      placeholder="e.g. Invoice" /></label
+                  ><label
+                    >Slug<input
+                      id="slug"
+                      required
+                      placeholder="e.g. invoice" /></label
+                  ><label
+                    >Engine<select id="engine">
+                      <option value="typst">Typst</option>
+                      <option value="html">HTML</option>
+                    </select></label
+                  >
+                </div>
+                <div class="edit-grid">
+                  <label
+                    >Template content<textarea
+                      id="content"
+                      spellcheck="false"
+                      required
+                      placeholder="Write your template here"
+                    ></textarea></label
+                  ><label
+                    >Sample data <span>JSON</span
+                    ><textarea id="sample-data" spellcheck="false">{}</textarea>
+                  </label>
+                </div>
+                <div class="actions">
+                  <button class="primary" type="submit">Save template</button
+                  ><button type="button" id="preview" class="secondary">
+                    ▶ Generate preview</button
+                  ><label class="auto-toggle"
+                    ><input type="checkbox" id="auto-preview" checked /> Auto
+                    preview</label
+                  ><span id="editor-status"></span>
+                </div>
+              </form>
+              <div class="preview-head">
+                <div>
+                  <h2>Live preview</h2>
+                  <p>Render your current edits without saving.</p>
+                </div>
+              </div>
+              <div class="preview-area">
+                <div id="preview-empty">
+                  <strong>Your preview will appear here</strong>
+                  <p>Choose a saved template and generate a preview.</p>
+                </div>
+                <iframe id="preview-frame" title="PDF preview" hidden></iframe>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section id="keys-page" hidden>
+          <div class="panel content-panel">
+            <div class="panel-heading">
+              <div>
+                <h2>API keys</h2>
+                <p>Use keys to authenticate render requests.</p>
+              </div>
+              <button id="create-key" class="primary">+ Create key</button>
+            </div>
+            <div id="new-key" class="key-reveal" hidden>
+              <strong>Copy your new key now</strong>
+              <p>For security, it will not be shown again.</p>
+              <div>
+                <code id="raw-key"></code
+                ><button id="copy-key" class="secondary">Copy</button>
+              </div>
+            </div>
+            <div id="keys-list" class="list"></div>
+          </div>
+        </section>
+        <section id="usage-page" hidden>
+          <div class="metrics" id="metrics"></div>
+          <div class="panel content-panel">
+            <h2>Monthly usage</h2>
+            <p>Documents used in the current billing cycle.</p>
+            <div class="progress"><div id="progress-bar"></div></div>
+            <p id="usage-detail"></p>
+          </div>
+        </section>
+      </main>
+    </div>
+    <script src="/app.js" defer></script>
+  </body>
+</html>

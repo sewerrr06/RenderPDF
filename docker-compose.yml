@@ -1,0 +1,101 @@
+name: renderpdf
+x-app: &app
+  image: renderpdf:dev
+  read_only: true
+  tmpfs: ["/tmp:size=256m,mode=1777,noexec,nosuid"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 1536m
+  pids_limit: 256
+  stop_grace_period: 45s
+  restart: unless-stopped
+  networks: [default, render]
+  environment:
+    DATABASE_URL: postgres://renderpdf:${POSTGRES_PASSWORD:?run scripts/setup.sh}@postgres/renderpdf?sslmode=disable
+    REDIS_URL: redis://redis:6379/0
+    ADMIN_PASSWORD: ${ADMIN_PASSWORD:?run scripts/setup.sh}
+    WEBHOOK_SECRET: ${WEBHOOK_SECRET:?run scripts/setup.sh}
+    APP_SECRET: ${APP_SECRET:?run scripts/setup.sh}
+    S3_ENDPOINT: http://minio:9000
+    S3_PUBLIC_ENDPOINT: http://127.0.0.1:${S3_PORT:-19000}
+    S3_ACCESS_KEY: renderpdf
+    S3_SECRET_KEY: ${S3_SECRET_KEY:?run scripts/setup.sh}
+    S3_BUCKET: renderpdf
+    INIT_BUCKET: "true"
+    GOTENBERG_URL: http://gotenberg:3000
+    MONTHLY_LIMIT: ${MONTHLY_LIMIT:-10000}
+    RATE_LIMIT: ${RATE_LIMIT:-600}
+    CONCURRENCY: ${CONCURRENCY:-6}
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: renderpdf
+      POSTGRES_USER: renderpdf
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: [pg:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "renderpdf"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    command: [redis-server, --appendonly, "yes", --maxmemory, 384mb, --maxmemory-policy, noeviction]
+    volumes: [redis:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  minio:
+    image: chainguard/minio:latest
+    command: ["server", "/data"]
+    environment:
+      MINIO_ROOT_USER: renderpdf
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY}
+    volumes: [objects:/data]
+    ports: ["127.0.0.1:${S3_PORT:-19000}:9000"]
+  gotenberg:
+    image: gotenberg/gotenberg:8.40.0
+    networks: [render]
+    environment:
+      CHROMIUM_DISABLE_JAVASCRIPT: "true"
+      CHROMIUM_DENY_PRIVATE_IPS: "true"
+      CHROMIUM_DENY_PUBLIC_IPS: "true"
+      API_DISABLE_DOWNLOAD_FROM: "true"
+      API_DISABLE_HEALTH_CHECK_LOGGING: "true"
+      LOG_LEVEL: error
+    mem_limit: 1536m
+    shm_size: 256m
+  api:
+    <<: *app
+    build: .
+    ports: ["127.0.0.1:${API_PORT:-18080}:8080"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      minio: {condition: service_started}
+      gotenberg: {condition: service_started}
+    healthcheck:
+      test: ["CMD", "/app/api", "health"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  worker:
+    <<: *app
+    pull_policy: never
+    command: ["/app/worker"]
+    depends_on:
+      api: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "/app/worker", "health"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+networks:
+  render: {internal: true}
+volumes:
+  pg:
+  redis:
+  objects:
