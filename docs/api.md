@@ -60,6 +60,8 @@ Verify `X-RenderPDF-Signature` in constant time against `sha256=` followed by th
 | /keys | GET, POST | List prefixes, timestamps and state. POST returns id and complete key once. |
 | /keys/{id} | DELETE | Revoke key and invalidate cached access |
 | /usage | GET | used, monthly_limit, completed, failed, queued and error_rate from 0 to 1 |
+| /jobs | GET | Latest 200 workspace-scoped job metadata records; excludes payloads |
+| /qr-preview | POST | Generate a PNG QR from a `text` value (maximum 2048 bytes); not persisted |
 
 Use a lowercase slug up to 80 characters, starting with a letter or digit and continuing with letters, digits, underscores or hyphens. Saved template sources and sample data, including old versions, are durable. Use fictitious sample data. Deleting a template does not cancel already queued work.
 

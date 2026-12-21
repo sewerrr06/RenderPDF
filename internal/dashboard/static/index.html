@@ -71,7 +71,7 @@
           <button data-page="templates" class="active">
             ▤ <span>Templates</span></button
           ><button data-page="keys">◇ <span>API keys</span></button
-          ><button data-page="usage">◫ <span>Usage</span></button>
+          ><button data-page="usage">◫ <span>Usage</span></button><button data-page="jobs">≡ <span>Render jobs</span></button>
         </nav>
         <div class="aside-bottom">
           Your document engine<br /><small>Built for every workflow</small>
@@ -144,6 +144,8 @@
                     </select></label
                   >
                 </div>
+                <div class="studio-tabs" role="tablist"><button type="button" data-mode="visual" class="active">Visual Form</button><button type="button" data-mode="code">Code</button><button type="button" data-mode="json">Raw JSON</button><button type="button" id="copy-json">Copy JSON</button></div>
+                <div id="visual-builder"><div id="builder-tabs"></div><div id="builder-fields"></div><button type="button" id="add-field" class="secondary">+ Додати поле</button></div>
                 <div class="edit-grid">
                   <label
                     >Template content<textarea
@@ -169,11 +171,11 @@
               </form>
               <div class="preview-head">
                 <div>
-                  <h2>Live preview</h2>
+                  <h2>LIVE PDF CANVAS</h2><a id="download-pdf" download="render.pdf" hidden>↓ Download PDF</a>
                   <p>Render your current edits without saving.</p>
                 </div>
               </div>
-              <div class="preview-area">
+              <div class="canvas-tools"><button type="button" id="page-prev">←</button><span>PAGE <input id="page-number" type="number" min="1" value="1" aria-label="Page number"></span><button type="button" id="page-next">→</button><label>ZOOM <select id="zoom"><option>50</option><option>75</option><option selected>100</option><option>125</option><option>150</option><option>200</option></select>%</label><label><input type="checkbox" id="show-margins"> Show margins</label><label><input type="checkbox" id="show-grid"> Snap to grid</label></div><div class="preview-area">
                 <div id="preview-empty">
                   <strong>Your preview will appear here</strong>
                   <p>Choose a saved template and generate a preview.</p>
@@ -183,7 +185,7 @@
             </div>
           </div>
         </section>
-        <section id="keys-page" hidden>
+        <section id="jobs-page" hidden><div class="panel content-panel"><div class="panel-heading"><div><h2>Render jobs</h2><p>Останні 200 виконань</p></div><span class="privacy-badge">PII-Free: Payload Not Stored</span></div><div id="jobs-list"></div></div></section><section id="keys-page" hidden>
           <div class="panel content-panel">
             <div class="panel-heading">
               <div>
@@ -204,7 +206,7 @@
           </div>
         </section>
         <section id="usage-page" hidden>
-          <div class="metrics" id="metrics"></div>
+          <div class="metrics" id="metrics"></div><div class="panel content-panel"><h2>Latency · останні виконання</h2><p>p95 у послідовних групах до 20 завершених запитів</p><svg id="latency-chart" viewBox="0 0 600 100" role="img" aria-label="Latency p95"></svg><p id="latency-caption"></p></div>
           <div class="panel content-panel">
             <h2>Monthly usage</h2>
             <p>Documents used in the current billing cycle.</p>
@@ -214,6 +216,8 @@
         </section>
       </main>
     </div>
+    <dialog id="field-dialog"><form id="field-dialog-form"><h2>Нове поле</h2><label>Ключ поля<input id="field-key" required pattern="[a-z][a-z0-9]*(?:_[a-z0-9]+)*" placeholder="contract_number"></label><label>Назва в формі<input id="field-label" required placeholder="Номер договору"></label><label>Тип даних<select id="field-type"><option value="text">Text</option><option value="number">Number</option><option value="date">Date</option><option value="currency">Currency</option><option value="boolean">Boolean</option><option value="group">Group</option><option value="table">Table</option></select></label><label>Значення за замовчуванням<input id="field-default"></label><p id="field-error" class="error"></p><div class="actions"><button type="submit" class="primary">Додати поле</button><button type="button" id="field-cancel" class="secondary">Скасувати</button></div></form></dialog>
     <script src="/app.js" defer></script>
+    <script src="/builder.js" defer></script>
   </body>
 </html>

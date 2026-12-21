@@ -8,6 +8,7 @@ let token = "",
   previewTimer = null,
   versions = [];
 let sessionGeneration = 0;
+const thumbnailURLs = new Map();
 const notice = (message) => {
   $("notice").textContent = message;
   $("notice").hidden = !message;
@@ -43,6 +44,7 @@ async function request(path, options = {}) {
 function signOut() {
   sessionGeneration++;
   token = "";
+  thumbnailURLs.forEach(url=>URL.revokeObjectURL(url)); thumbnailURLs.clear();
   templates = [];
   selected = null;
   versions = [];
@@ -73,6 +75,7 @@ function clearPreview() {
   previewSequence++;
   if (previewURL) URL.revokeObjectURL(previewURL);
   previewURL = null;
+  $("download-pdf").hidden = true;
   $("preview-frame").removeAttribute("src");
   $("preview-frame").hidden = true;
   $("preview-empty").hidden = false;
@@ -100,6 +103,7 @@ function edit(template) {
   clearPreview();
   renderTemplates();
   loadVersions();
+  window.refreshBuilder?.();
   schedulePreview();
 }
 function renderTemplates() {
@@ -118,6 +122,10 @@ function renderTemplates() {
       textElement("small", `${t.slug} · ${t.engine}`),
     );
     button.append(details);
+    const thumb=document.createElement('span'); thumb.className='thumb'; thumb.textContent='PDF'; button.prepend(thumb);
+    if (thumbnailURLs.has(t.id)) { const img=document.createElement('iframe'); img.title=`Preview ${t.name}`; img.src=thumbnailURLs.get(t.id)+'#toolbar=0&navpanes=0&view=Fit'; img.tabIndex=-1; thumb.replaceChildren(img); }
+    else { request(`/api/v1/templates/${encodeURIComponent(t.id)}/preview`,{method:'POST',body:{}}).then(r=>r.blob()).then(blob=>{ if(!token||!thumb.isConnected)return; const url=URL.createObjectURL(blob); thumbnailURLs.set(t.id,url); const frame=document.createElement('iframe');frame.title=`Preview ${t.name}`;frame.tabIndex=-1;frame.src=url+'#toolbar=0&navpanes=0&view=Fit';thumb.replaceChildren(frame); }).catch(()=>{thumb.textContent='PDF';}); }
+    const duplicate=textElement('span','Duplicate','duplicate-link'); duplicate.setAttribute('role','button'); duplicate.tabIndex=0; duplicate.onclick=(event)=>{event.stopPropagation();edit({...t,id:null,name:`${t.name} copy`,slug:`${t.slug}-copy`});}; button.append(duplicate);
     button.onclick = () => edit(t);
     list.append(button);
   });
@@ -194,6 +202,7 @@ $("template-form").onsubmit = (event) => {
         { method: selected ? "PUT" : "POST", body: data },
       )
     ).json();
+    if(selected && thumbnailURLs.has(selected)){URL.revokeObjectURL(thumbnailURLs.get(selected));thumbnailURLs.delete(selected);}
     await loadTemplates();
     edit(result);
     $("editor-status").textContent = "Saved";
@@ -216,6 +225,7 @@ async function renderPreview() {
   const data = payload();
   const sequence = ++previewSequence;
   const id = selected;
+  const started = performance.now();
   $("editor-status").textContent = "Rendering…";
   try {
     const response = await request(
@@ -233,10 +243,12 @@ async function renderPreview() {
     if (sequence !== previewSequence || id !== selected || !token) return;
     if (previewURL) URL.revokeObjectURL(previewURL);
     previewURL = URL.createObjectURL(blob);
-    $("preview-frame").src = previewURL;
+    updateCanvas();
+    $("download-pdf").href = previewURL;
+    $("download-pdf").hidden = false;
     $("preview-frame").hidden = false;
     $("preview-empty").hidden = true;
-    $("editor-status").textContent = "Preview ready";
+    $("editor-status").textContent = `Rendered: ${Math.round(performance.now() - started)} ms · ${(blob.size / 1024).toFixed(1)} KB`;
   } catch (error) {
     if (sequence === previewSequence) {
       $("editor-status").textContent = "";
@@ -254,7 +266,7 @@ function schedulePreview() {
       renderPreview().catch((error) => {
         if (token) $("editor-status").textContent = error.message;
       }),
-    650,
+    200,
   );
 }
 $("preview").onclick = (event) => {
@@ -310,6 +322,7 @@ $("restore-version").onclick = () => {
   $("content").value = version.content || "";
   $("sample-data").value = JSON.stringify(version.sample_data ?? {}, null, 2);
   $("editor-status").textContent = "Version loaded into editor; save to apply.";
+  window.refreshBuilder?.();
   schedulePreview();
 };
 async function loadKeys() {
@@ -396,6 +409,14 @@ async function loadUsage() {
   $("usage-detail").textContent =
     `${used.toLocaleString()} of ${limit.toLocaleString()} documents used`;
 }
+function updateCanvas() { if(!previewURL)return; const page=Math.max(1,Number($("page-number").value)||1); $("page-number").value=page; $("preview-frame").src=`${previewURL}#page=${page}&zoom=${$("zoom").value}`; }
+$("zoom").onchange=updateCanvas; $("page-number").onchange=updateCanvas;
+$("page-prev").onclick=()=>{$("page-number").value=Math.max(1,Number($("page-number").value)-1);updateCanvas();};
+$("page-next").onclick=()=>{$("page-number").value=Number($("page-number").value)+1;updateCanvas();};
+$("show-margins").onchange=()=>document.querySelector('.preview-area').classList.toggle('show-margins',$("show-margins").checked);
+$("show-grid").onchange=()=>document.querySelector('.preview-area').classList.toggle('show-grid',$("show-grid").checked);
+async function loadJobs() { const jobs=await(await request('/api/v1/jobs')).json(); const list=$("jobs-list"); list.replaceChildren(); if(!jobs.length){listEmpty(list,'Завдань ще немає.');return;} const table=document.createElement('table'); table.className='jobs-table'; const head=document.createElement('tr'); ['Job ID','Template','Engine','Duration (ms)','Size','Status'].forEach(t=>head.append(textElement('th',t))); table.append(head); jobs.forEach(j=>{const row=document.createElement('tr');[j.id,j.template,j.engine,j.duration_ms??'—',j.size==null?'—':`${(j.size/1024).toFixed(1)} KB`,j.status].forEach(v=>row.append(textElement('td',String(v))));table.append(row);});list.append(table); }
+async function chartLatency() { const jobs=await(await request('/api/v1/jobs')).json(); const durations=jobs.filter(j=>j.status==='completed' && j.duration_ms!=null).reverse().map(j=>j.duration_ms); const points=[]; for(let i=0;i<durations.length;i+=20){ const group=durations.slice(i,i+20).sort((a,b)=>a-b); points.push(group[Math.ceil(.95*group.length)-1]); } const svg=$('latency-chart');svg.replaceChildren();if(!points.length){$('latency-caption').textContent='Недостатньо даних.';return;} const max=Math.max(...points,1);const line=document.createElementNS('http://www.w3.org/2000/svg','polyline');line.setAttribute('points',points.map((v,i)=>`${points.length===1?300:i*590/(points.length-1)+5},${95-v/max*85}`).join(' '));line.setAttribute('fill','none');line.setAttribute('stroke','#ff4500');line.setAttribute('stroke-width','2');svg.append(line);$('latency-caption').textContent=`${durations.length} виконань · останній p95: ${points.at(-1)} мс`; }
 const pages = {
   templates: [
     "Templates",
@@ -403,7 +424,8 @@ const pages = {
     loadTemplates,
   ],
   keys: ["API keys", "Manage access to your rendering API.", loadKeys],
-  usage: ["Usage", "Monitor your workspace activity.", loadUsage],
+  usage: ["Usage", "Monitor your workspace activity.", async()=>{await loadUsage();await chartLatency();}],
+  jobs: ["Render jobs", "Metadata only; payloads are not stored.", loadJobs],
 };
 document.querySelectorAll("nav button").forEach(
   (button) =>

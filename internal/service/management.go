@@ -20,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/redis/go-redis/v9"
+	qrcode "github.com/skip2/go-qrcode"
 	"renderpdf/internal/db"
 	"renderpdf/internal/engine"
 	"renderpdf/internal/middleware"
@@ -203,6 +204,25 @@ func (a *App) management(s *gin.Engine) {
 		result(c, gin.H{"revoked": true}, e)
 	})
 	g.GET("/usage", a.usage)
+	g.GET("/jobs", a.managementJobs)
+	g.POST("/qr-preview", func(c *gin.Context) {
+		var in struct {
+			Text string `json:"text"`
+		}
+		if !decode(c, &in, false) {
+			return
+		}
+		if len(in.Text) == 0 || len(in.Text) > 2048 {
+			fail(c, 400, "invalid QR text")
+			return
+		}
+		img, err := qrcode.Encode(in.Text, qrcode.Medium, 128)
+		if err != nil {
+			fail(c, 400, "invalid QR text")
+			return
+		}
+		c.Data(200, "image/png", img)
+	})
 }
 
 var slugPattern = regexp.MustCompile("^[a-z0-9][a-z0-9_-]{0,79}$")
@@ -309,4 +329,31 @@ func (a *App) authenticate(c *gin.Context) {
 	}
 	c.Set("workspace", w)
 	c.Next()
+}
+
+// managementJobs returns only workspace-scoped render metadata; payloads are never returned.
+func (a *App) managementJobs(c *gin.Context) {
+	rows, err := a.pool.Query(c.Request.Context(), `SELECT j.id::text, COALESCE(t.name, 'Direct / deleted'), j.engine, j.status, j.duration_ms, j.file_size_bytes, j.created_at FROM render_jobs j LEFT JOIN templates t ON t.id=j.template_id AND t.workspace_id=j.workspace_id WHERE j.workspace_id=$1 ORDER BY j.created_at DESC LIMIT 200`, workspace(c))
+	if err != nil {
+		result(c, nil, err)
+		return
+	}
+	defer rows.Close()
+	jobs := make([]gin.H, 0)
+	for rows.Next() {
+		var id, name, engine, status string
+		var duration *int
+		var size *int64
+		var created time.Time
+		if err = rows.Scan(&id, &name, &engine, &status, &duration, &size, &created); err != nil {
+			result(c, nil, err)
+			return
+		}
+		jobs = append(jobs, gin.H{"id": id, "template": name, "engine": engine, "status": status, "duration_ms": duration, "size": size, "created_at": created})
+	}
+	if err = rows.Err(); err != nil {
+		result(c, nil, err)
+		return
+	}
+	result(c, jobs, nil)
 }

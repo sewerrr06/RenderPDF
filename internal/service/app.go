@@ -190,7 +190,7 @@ func (a *App) routes(worker bool) http.Handler {
 		a.management(s)
 		a.public(s)
 		assets := gin.WrapH(dashboard.Handler())
-		for _, path := range []string{"/", "/app.js", "/style.css", "/favicon.svg"} {
+		for _, path := range []string{"/", "/app.js", "/builder.js", "/style.css", "/favicon.svg"} {
 			s.GET(path, assets)
 		}
 	}
